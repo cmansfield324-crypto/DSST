@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSST Science Project</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; background-color: #f4f4f9; color: #333; }
+        .screen { display: flex; flex-direction: column; align-items: center; max-width: 600px; text-align: center; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .hidden { display: none !important; }
+        input[type="text"] { padding: 10px; font-size: 1.1rem; border: 2px solid #ddd; border-radius: 6px; margin-bottom: 20px; width: 80%; }
+        
+        /* Key and Test Styles */
+        .key-table { border-collapse: collapse; margin-bottom: 30px; }
+        .key-table td { border: 2px solid #333; width: 45px; height: 45px; text-align: center; font-size: 1.3rem; font-weight: bold; }
+        .key-label { background-color: #f0f0f0; }
+        .test-area { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+        .test-item { display: flex; flex-direction: column; align-items: center; border: 1px solid #ccc; padding: 10px; background: #fff; border-radius: 6px; width: 45px; }
+        .test-digit { font-size: 1.4rem; margin-bottom: 5px; color: #666; font-weight: bold; }
+        .test-symbol { width: 35px; height: 35px; border-bottom: 2px solid #333; text-align: center; font-size: 1.3rem; color: #007bff; }
+        
+        .active { border: 2px solid #007bff; background-color: #e7f1ff; }
+        .correct { background-color: #d4edda; border-color: #28a745; }
+        .error { background-color: #f8d7da; border-color: #dc3545; animation: shake 0.2s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        .symbol-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+        button { padding: 15px 25px; font-size: 1.2rem; cursor: pointer; border: 1px solid #333; border-radius: 8px; background: white; }
+        .primary-btn { background: #007bff; color: white; border: none; padding: 15px 30px; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+
+    <div id="welcomeScreen" class="screen">
+        <h1>Digit Symbol Substitution</h1>
+        <p>In this test, you will translate digits 1-9 into symbols. This is timed.</p>
+        <input type="text" id="userName" placeholder="Enter Participant Name" required>
+        <button class="primary-btn" onclick="startTest()">Start Test</button>
+    </div>
+
+    <div id="testScreen" class="screen hidden">
+        <table class="key-table" id="keyTable"></table>
+        <div class="test-area" id="testArea"></div>
+        <div class="symbol-buttons" id="buttonArea"></div>
+    </div>
+
+    <div id="resultScreen" class="screen hidden">
+        <h2>Test Complete!</h2>
+        <div id="results-text" style="font-size: 2rem; color: #28a745;">Saving results...</div>
+        <button onclick="location.reload()" style="margin-top: 20px;">Take Test Again</button>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/a/macros/nycstudents.net/s/AKfycbyovPV7A_8V0yWOvRTbDKM9rVf9F__Lp6bJmSLNyUuZbXrzrIUqg7PdgbV3iJPfbOpG/exec"; 
+        const symbols = ['★', '▲', '●', '♦', '♣', '♠', '✖', '◩', '▽'];
+        const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        let keyMapping = {}, testSequence = [], currentIndex = 0, startTime, participantName;
+
+        function startTest() {
+            participantName = document.getElementById('userName').value;
+            if (!participantName) { alert("Please enter a name"); return; }
+            
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('testScreen').classList.remove('hidden');
+            initData();
+            startTime = new Date();
+        }
+
+        function initData() {
+            let shuffledSymbols = [...symbols].sort(() => Math.random() - 0.5);
+            const keyTable = document.getElementById('keyTable');
+            let r1 = '<tr class="key-label">', r2 = '<tr>';
+            digits.forEach((d, i) => {
+                keyMapping[d] = shuffledSymbols[i];
+                r1 += `<td>${d}</td>`; r2 += `<td>${shuffledSymbols[i]}</td>`;
+            });
+            keyTable.innerHTML = r1 + '</tr>' + r2 + '</tr>';
+
+            const testArea = document.getElementById('testArea');
+            for (let i = 0; i < 15; i++) {
+                let d = Math.floor(Math.random() * 9) + 1;
+                testSequence.push(d);
+                testArea.innerHTML += `<div class="test-item" id="item-${i}"><div class="test-digit">${d}</div><div class="test-symbol" id="input-${i}">&nbsp;</div></div>`;
+            }
+            highlightCurrent();
+
+            const buttonArea = document.getElementById('buttonArea');
+            symbols.forEach(s => {
+                const btn = document.createElement('button');
+                btn.innerText = s;
+                btn.onclick = () => handleInput(s);
+                buttonArea.appendChild(btn);
+            });
+        }
+
+        function highlightCurrent() {
+            document.querySelectorAll('.test-item').forEach(el => el.classList.remove('active'));
+            if (currentIndex < 15) document.getElementById(`item-${currentIndex}`).classList.add('active');
+        }
+
+        function handleInput(symbol) {
+            if (currentIndex >= 15) return;
+            const correct = keyMapping[testSequence[currentIndex]];
+            const itemBox = document.getElementById(`item-${currentIndex}`);
+            if (symbol === correct) {
+                document.getElementById(`input-${currentIndex}`).innerText = symbol;
+                itemBox.classList.add('correct');
+                currentIndex++;
+                if (currentIndex === 15) finishTest(); else highlightCurrent();
+            } else {
+                itemBox.classList.add('error');
+                setTimeout(() => itemBox.classList.remove('error'), 200);
+            }
+        }
+
+        function finishTest() {
+            const timeTaken = ((new Date() - startTime) / 1000).toFixed(2);
+            document.getElementById('testScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            
+            // Send data to Google Sheets
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                body: JSON.stringify({ name: participantName, time: timeTaken })
+            })
+            .then(() => document.getElementById('results-text').innerText = `${timeTaken} Seconds (Saved!)`)
+            .catch(() => document.getElementById('results-text').innerText = `${timeTaken}s (Error saving)`);
+        }
+    </script>
+</body>
+</html>
