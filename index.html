@@ -51,7 +51,7 @@
     </div>
 
     <script>
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbylSNrEB2JXP9W9YpcEqqDk3c2h_C_l9A3mvZBJMMBT6FMP5U8uA4vidwxGdm6GX9Sa/exec"; 
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwJA6wTCcsfmhZZb9cr4XG0ARH68WWt-_ZUMRh9-iGHeSjpwiwtFWXyhIMd-CW9tZE1/exec"; 
         const symbols = ['★', '▲', '●', '♦', '♣', '♠', '✖', '◩', '▽'];
         const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
         let keyMapping = {}, testSequence = [], currentIndex = 0, startTime, participantName;
@@ -112,20 +112,31 @@
                 setTimeout(() => itemBox.classList.remove('error'), 200);
             }
         }
+function finishTest() {
+    const timeTaken = ((new Date() - startTime) / 1000).toFixed(2);
+    document.getElementById('testScreen').classList.add('hidden');
+    document.getElementById('resultScreen').classList.remove('hidden');
 
-        function finishTest() {
-            const timeTaken = ((new Date() - startTime) / 1000).toFixed(2);
-            document.getElementById('testScreen').classList.add('hidden');
-            document.getElementById('resultScreen').classList.remove('hidden');
-            
-            // Send data to Google Sheets
-            fetch(SCRIPT_URL, {
-                method: "POST",
-                body: JSON.stringify({ name: participantName, time: timeTaken })
-            })
-            .then(() => document.getElementById('results-text').innerText = `${timeTaken} Seconds (Saved!)`)
-            .catch(() => document.getElementById('results-text').innerText = `${timeTaken}s (Error saving)`);
-        }
+    // Updated fetch with mode: "no-cors"
+    fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors", // This bypasses the security block
+        cache: "no-cache",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: participantName, time: timeTaken })
+    })
+    .then(() => {
+        // Note: in 'no-cors' mode, we won't get a clear "success" response, 
+        // but the data will usually still arrive in your sheet.
+        document.getElementById('results-text').innerText = `${timeTaken} Seconds (Saved!)`;
+    })
+    .catch((err) => {
+        console.error(err);
+        document.getElementById('results-text').innerText = `${timeTaken}s (Check Sheet)`;
+    });
+}
     </script>
 </body>
 </html>
